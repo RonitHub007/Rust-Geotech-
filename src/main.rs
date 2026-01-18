@@ -1,11 +1,18 @@
 fn main() {
-    println!("Hello !World from Ronit")
+    // let multiplier = 10;
+    // let closure = |x: i32| x * multiplier;
+    // let result = closure(4);
+    // // Closurres that borrows variable from environment are Fn closures
+    // println!("{:?}", result);
+
+    let mut multiplier = 10;
+    let mut closure = | x: i32| {
+        multiplier += 1;
+        x * multiplier
+    };
+    let result = closure(4);
+    println!("{:?}", result);
+    println!("Value of multiplier: {:?}", multiplier);
 }
 
-// Chapter 1: 
 
-/*
-Rust is a ahead of compiled language which means if a compiled program is given to someone they can run it without even installing Rust
-This file is in the TOML (Tom’s Obvious, Minimal Language) format, which is Cargo’s configuration format.[cargo init]
-In Rust, packages of code are referred to as crates.
-*/
