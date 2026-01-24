@@ -96,6 +96,7 @@ exports.createBooking = async (req, res) => {
         const booking = await Booking.create({
             userId: req.user.id,
             hotelId,
+            hotelName: hotel.name,
             rooms: roomDetails,
             checkInDate: checkIn,
             checkOutDate: checkOut,

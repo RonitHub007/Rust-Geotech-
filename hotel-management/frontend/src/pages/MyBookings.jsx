@@ -72,9 +72,23 @@ const MyBookings = () => {
             {bookings.length > 0 ? (
                 <div className="card-grid">
                     {bookings.map(booking => (
-                        <div key={booking._id} className="card">
-                            <h3>{booking.hotelId?.name}</h3>
-                            <p><strong>Location:</strong> {booking.hotelId?.city}</p>
+                        <div key={booking._id} className="card" style={booking.isHotelDeleted ? { border: '2px solid var(--secondary)', background: 'var(--background)' } : {}}>
+                            {booking.isHotelDeleted && (
+                                <div style={{
+                                    background: 'var(--secondary)',
+                                    color: 'white',
+                                    padding: '4px 10px',
+                                    fontSize: '10px',
+                                    fontWeight: 'bold',
+                                    borderRadius: '4px',
+                                    display: 'inline-block',
+                                    marginBottom: '10px'
+                                }}>
+                                    HOTEL NO LONGER EXISTS
+                                </div>
+                            )}
+                            <h3>{booking.hotelId?.name || booking.hotelName}</h3>
+                            <p><strong>Location:</strong> {booking.hotelId?.city || 'Information unavailable'}</p>
                             <p><strong>Check-in:</strong> {formatDate(booking.checkInDate)}</p>
                             <p><strong>Check-out:</strong> {formatDate(booking.checkOutDate)}</p>
                             <p><strong>Duration:</strong> {booking.numberOfDays} day(s)</p>
@@ -96,11 +110,11 @@ const MyBookings = () => {
 
                             <p>
                                 <span className={`status-badge status-${booking.status}`}>
-                                    {booking.status.toUpperCase()}
+                                    {booking.status === 'cancelled_by_admin' ? 'CANCELLED (HOTEL REMOVED)' : booking.status.toUpperCase()}
                                 </span>
                             </p>
 
-                            {booking.status === 'confirmed' && (new Date(booking.checkInDate) - new Date()) / (1000 * 60 * 60) >= 24 && (
+                            {booking.status === 'confirmed' && !booking.isHotelDeleted && (new Date(booking.checkInDate) - new Date()) / (1000 * 60 * 60) >= 24 && (
                                 <div className="card-actions">
                                     <button
                                         onClick={() => handleCancelBooking(booking._id)}
@@ -110,7 +124,7 @@ const MyBookings = () => {
                                     </button>
                                 </div>
                             )}
-                            {booking.status === 'confirmed' && (new Date(booking.checkInDate) - new Date()) / (1000 * 60 * 60) < 24 && (
+                            {booking.status === 'confirmed' && !booking.isHotelDeleted && (new Date(booking.checkInDate) - new Date()) / (1000 * 60 * 60) < 24 && (
                                 <p style={{ fontSize: '12px', color: '#e67e22', marginTop: '10px' }}>
                                     Cancellation only available 24h before check-in.
                                 </p>

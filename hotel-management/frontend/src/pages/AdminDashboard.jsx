@@ -126,7 +126,7 @@ const AdminDashboard = () => {
                             </thead>
                             <tbody>
                                 {currentUsers.map(u => (
-                                    <tr key={u._id} style={{ backgroundColor: selectedUser?._id === u._id ? '#f0f7ff' : 'transparent' }}>
+                                    <tr key={u._id} style={{ backgroundColor: selectedUser?._id === u._id ? 'var(--background)' : 'transparent' }}>
                                         <td><strong>{u.name}</strong></td>
                                         <td>{u.email}</td>
                                         <td><span className="status-badge status-available" style={{ fontSize: '10px' }}>{u.role}</span></td>
@@ -149,7 +149,7 @@ const AdminDashboard = () => {
                     {users.length > usersPerPage && (
                         <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginTop: '20px' }}>
                             <button
-                                className="btn btn-secondary btn-small"
+                                className="btn btn-primary btn-small"
                                 onClick={() => paginate(currentPage - 1)}
                                 disabled={currentPage === 1}
                                 style={{ padding: '5px 10px', borderRadius: '4px' }}
@@ -162,7 +162,7 @@ const AdminDashboard = () => {
                             </span>
 
                             <button
-                                className="btn btn-secondary btn-small"
+                                className="btn btn-primary btn-small"
                                 onClick={() => paginate(currentPage + 1)}
                                 disabled={currentPage === totalPages}
                                 style={{ padding: '5px 10px', borderRadius: '4px' }}

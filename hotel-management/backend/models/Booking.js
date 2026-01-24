@@ -11,6 +11,10 @@ const bookingSchema = new mongoose.Schema({
         ref: 'Hotel',
         required: true
     },
+    hotelName: {
+        type: String,
+        required: true
+    },
     rooms: [{
         roomId: {
             type: mongoose.Schema.Types.ObjectId,
@@ -41,8 +45,12 @@ const bookingSchema = new mongoose.Schema({
     },
     status: {
         type: String,
-        enum: ['confirmed', 'cancelled'],
+        enum: ['confirmed', 'cancelled', 'cancelled_by_admin'],
         default: 'confirmed'
+    },
+    isHotelDeleted: {
+        type: Boolean,
+        default: false
     },
     createdAt: {
         type: Date,

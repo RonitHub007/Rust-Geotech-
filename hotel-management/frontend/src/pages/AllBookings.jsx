@@ -62,8 +62,11 @@ const AllBookings = () => {
                                         <div style={{ fontSize: '12px', color: '#666' }}>{booking.userId?.email}</div>
                                     </td>
                                     <td>
-                                        <div>{booking.hotelId?.name}</div>
-                                        <div style={{ fontSize: '12px', color: '#666' }}>{booking.hotelId?.city}</div>
+                                        <div>{booking.hotelId?.name || booking.hotelName}</div>
+                                        <div style={{ fontSize: '12px', color: '#666' }}>
+                                            {booking.hotelId?.city || 'N/A'}
+                                            {booking.isHotelDeleted && <span style={{ color: 'var(--danger)', fontWeight: 'bold' }}> (DELETED)</span>}
+                                        </div>
                                     </td>
                                     <td>
                                         {booking.rooms.map((room, index) => (
@@ -78,7 +81,7 @@ const AllBookings = () => {
                                     <td>₹{booking.totalPrice}</td>
                                     <td>
                                         <span className={`status-badge status-${booking.status}`}>
-                                            {booking.status}
+                                            {booking.status === 'cancelled_by_admin' ? 'HOTEL REMOVED' : booking.status}
                                         </span>
                                     </td>
                                 </tr>

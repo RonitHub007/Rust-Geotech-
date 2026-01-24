@@ -1,19 +1,19 @@
 :root {
-  --primary: #008cff;
-  --primary-dark: #0040af;
-  --secondary: #ff4a52;
-  --success: #1ab315;
-  --danger: #cf0000;
-  --warning: #ff9800;
-  --background: #f2f2f2;
+  --primary: #0095ff;
+  --primary-dark: #0077cc;
+  --secondary: #60a5fa;
+  --success: #10b981;
+  --danger: #ef4444;
+  --warning: #f59e0b;
+  --background: #f0f9ff;
   --card-bg: #ffffff;
-  --text: #000000;
-  --text-light: #4a4a4a;
-  --gradient-primary: linear-gradient(90deg, #008cff 0%, #0040af 100%);
-  --gradient-secondary: linear-gradient(90deg, #ff4a52 0%, #cf0000 100%);
-  --shadow: 0 1px 7px 0 rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 4px 15px rgba(0, 0, 0, 0.1);
-  --radius: 8px;
+  --text: #1e293b;
+  --text-light: #64748b;
+  --gradient-primary: linear-gradient(135deg, #0095ff 0%, #60a5fa 100%);
+  --gradient-secondary: linear-gradient(135deg, #60a5fa 0%, #3b82f6 100%);
+  --shadow: 0 4px 6px -1px rgba(0, 149, 255, 0.1), 0 2px 4px -1px rgba(0, 149, 255, 0.06);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 149, 255, 0.1), 0 4px 6px -2px rgba(0, 149, 255, 0.05);
+  --radius: 12px;
 }
 
 * {
@@ -401,6 +401,11 @@ table tr:hover td {
 .status-unavailable {
   background-color: #fee2e2;
   color: #991b1b;
+}
+
+.status-cancelled_by_admin {
+  background-color: #ffedd5;
+  color: #9a3412;
 }
 
 /* Loading */

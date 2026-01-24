@@ -101,17 +101,14 @@ exports.deleteHotel = async (req, res) => {
             return res.status(404).json({ message: 'Hotel not found' });
         }
 
-        // Check if there are any confirmed bookings for this hotel
-        const activeBookings = await Booking.findOne({
-            hotelId: req.params.id,
-            status: 'confirmed'
-        });
-
-        if (activeBookings) {
-            return res.status(400).json({
-                message: 'Cannot delete hotel with active confirmed bookings. Please cancel or complete bookings first.'
-            });
-        }
+        // Mark all bookings for this hotel as cancelled due to hotel deletion
+        await Booking.updateMany(
+            { hotelId: req.params.id },
+            {
+                status: 'cancelled_by_admin',
+                isHotelDeleted: true
+            }
+        );
 
         // Delete all rooms associated with this hotel
         await Room.deleteMany({ hotelId: req.params.id });
@@ -120,7 +117,7 @@ exports.deleteHotel = async (req, res) => {
 
         res.json({
             success: true,
-            message: 'Hotel and associated rooms deleted'
+            message: 'Hotel deleted and all associated bookings have been cancelled.'
         });
     } catch (error) {
         res.status(500).json({ message: error.message });

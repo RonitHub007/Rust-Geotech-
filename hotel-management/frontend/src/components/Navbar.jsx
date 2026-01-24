@@ -13,7 +13,7 @@ const Navbar = () => {
     return (
         <nav className="navbar">
             <div className="navbar-content">
-                <h1>🏨 Bhairab Ganguly Hotel Management</h1>
+                <h1>🏨 Bhairab Ganguly College Hotel Management</h1>
 
                 {user && (
                     <div className="navbar-links">
