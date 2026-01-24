@@ -1,5 +1,6 @@
 const Room = require('../models/Room');
 const Hotel = require('../models/Hotel');
+const Booking = require('../models/Booking');
 
 // @desc    Get all rooms for a hotel
 // @route   GET /api/rooms/hotel/:hotelId
@@ -61,6 +62,7 @@ exports.createRoom = async (req, res) => {
 
         res.status(201).json({
             success: true,
+            message: 'Room added successfully!',
             room
         });
     } catch (error) {
@@ -90,6 +92,7 @@ exports.updateRoom = async (req, res) => {
 
         res.json({
             success: true,
+            message: 'Room updated successfully!',
             room: updatedRoom
         });
     } catch (error) {
@@ -113,6 +116,7 @@ exports.toggleAvailability = async (req, res) => {
 
         res.json({
             success: true,
+            message: `Room status changed to ${room.isAvailable ? 'Available' : 'Unavailable'}`,
             room
         });
     } catch (error) {
@@ -129,6 +133,18 @@ exports.deleteRoom = async (req, res) => {
 
         if (!room) {
             return res.status(404).json({ message: 'Room not found' });
+        }
+
+        // Check if there are any confirmed bookings for this room
+        const activeBookings = await Booking.findOne({
+            'rooms.roomId': req.params.id,
+            status: 'confirmed'
+        });
+
+        if (activeBookings) {
+            return res.status(400).json({
+                message: 'Cannot delete room with active confirmed bookings. Please cancel or complete bookings first.'
+            });
         }
 
         await Room.findByIdAndDelete(req.params.id);

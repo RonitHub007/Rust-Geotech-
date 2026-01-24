@@ -110,6 +110,7 @@ exports.createBooking = async (req, res) => {
 
         res.status(201).json({
             success: true,
+            message: 'Booking confirmed successfully!',
             booking: populatedBooking
         });
     } catch (error) {
@@ -178,11 +179,23 @@ exports.cancelBooking = async (req, res) => {
             return res.status(400).json({ message: 'Booking is already cancelled' });
         }
 
+        // Check if cancellation is within 24 hours of check-in
+        const now = new Date();
+        const checkIn = new Date(booking.checkInDate);
+        const diffInHours = (checkIn - now) / (1000 * 60 * 60);
+
+        if (diffInHours < 24) {
+            return res.status(400).json({
+                message: 'Cancellations must be made at least 24 hours before the check-in time.'
+            });
+        }
+
         booking.status = 'cancelled';
         await booking.save();
 
         res.json({
             success: true,
+            message: 'Booking cancelled successfully!',
             booking
         });
     } catch (error) {
@@ -212,6 +225,48 @@ exports.getBooking = async (req, res) => {
         res.json({
             success: true,
             booking
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Get dashboard stats (Earnings, etc.)
+// @route   GET /api/bookings/stats
+// @access  Private/Admin
+exports.getDashboardStats = async (req, res) => {
+    try {
+        const bookings = await Booking.find({ status: 'confirmed' });
+        const totalEarnings = bookings.reduce((sum, b) => sum + b.totalPrice, 0);
+        const totalBookings = bookings.length;
+
+        // You can add more stats like bookings per month, etc.
+        res.json({
+            success: true,
+            stats: {
+                totalEarnings,
+                totalBookings
+            }
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+// @desc    Get bookings of a particular user
+// @route   GET /api/bookings/user/:userId
+// @access  Private/Admin
+exports.getBookingsByUser = async (req, res) => {
+    try {
+        const bookings = await Booking.find({ userId: req.params.userId })
+            .populate('hotelId', 'name city address')
+            .populate('rooms.roomId', 'roomNumber type')
+            .sort({ createdAt: -1 });
+
+        res.json({
+            success: true,
+            count: bookings.length,
+            bookings
         });
     } catch (error) {
         res.status(500).json({ message: error.message });

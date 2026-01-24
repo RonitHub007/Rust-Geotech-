@@ -1,316 +1,142 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import api from '../utils/api';
 
 const AdminDashboard = () => {
-    const [hotels, setHotels] = useState([]);
-    const [rooms, setRooms] = useState([]);
+    const [users, setUsers] = useState([]);
+    const [selectedUser, setSelectedUser] = useState(null);
+    const [userBookings, setUserBookings] = useState([]);
+    const [stats, setStats] = useState({ totalEarnings: 0, totalBookings: 0 });
     const [loading, setLoading] = useState(true);
-    const [showHotelForm, setShowHotelForm] = useState(false);
-    const [showRoomForm, setShowRoomForm] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
 
-    const [hotelForm, setHotelForm] = useState({
-        name: '',
-        address: '',
-        city: '',
-        description: ''
-    });
-
-    const [roomForm, setRoomForm] = useState({
-        hotelId: '',
-        roomNumber: '',
-        type: 'Single',
-        price: ''
-    });
-
-    const navigate = useNavigate();
+    // Pagination State
+    const [currentPage, setCurrentPage] = useState(1);
+    const [usersPerPage] = useState(3);
 
     useEffect(() => {
-        fetchHotels();
+        fetchDashboardData();
     }, []);
 
-    const fetchHotels = async () => {
+    // Get current users
+    const indexOfLastUser = currentPage * usersPerPage;
+    const indexOfFirstUser = indexOfLastUser - usersPerPage;
+    const currentUsers = users.slice(indexOfFirstUser, indexOfLastUser);
+    const totalPages = Math.ceil(users.length / usersPerPage);
+
+    // Change page
+    const paginate = (pageNumber) => setCurrentPage(pageNumber);
+
+    useEffect(() => {
+        if (success) {
+            const timer = setTimeout(() => setSuccess(''), 3000);
+            return () => clearTimeout(timer);
+        }
+    }, [success]);
+
+    useEffect(() => {
+        if (error) {
+            const timer = setTimeout(() => setError(''), 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [error]);
+
+    const fetchDashboardData = async () => {
         try {
-            const response = await api.get('/hotels');
-            setHotels(response.data.hotels);
+            const usersRes = await api.get('/auth/users');
+            const statsRes = await api.get('/bookings/stats');
+
+            // Sort logic: Admins first, then by registration date (latest first)
+            const sortedUsers = usersRes.data.users.sort((a, b) => {
+                // First level: Role (admin should be on top)
+                if (a.role === 'admin' && b.role !== 'admin') return -1;
+                if (a.role !== 'admin' && b.role === 'admin') return 1;
+
+                // Second level: Date (latest first)
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            });
+
+            setUsers(sortedUsers);
+            setStats(statsRes.data.stats);
             setLoading(false);
         } catch (error) {
-            setError('Failed to fetch hotels');
+            setError('Failed to fetch dashboard data');
             setLoading(false);
         }
     };
 
-    const fetchRoomsByHotel = async (hotelId) => {
+    const fetchUserBookings = async (user) => {
         try {
-            const response = await api.get(`/rooms/hotel/${hotelId}`);
-            setRooms(response.data.rooms);
+            setSelectedUser(user);
+            const response = await api.get(`/bookings/user/${user._id}`);
+            setUserBookings(response.data.bookings);
         } catch (error) {
-            setError('Failed to fetch rooms');
+            setError(`Failed to fetch bookings for ${user.name}`);
         }
     };
 
-    const handleCreateHotel = async (e) => {
-        e.preventDefault();
-        setError('');
-        setSuccess('');
-
-        try {
-            await api.post('/hotels', hotelForm);
-            setSuccess('Hotel created successfully');
-            setShowHotelForm(false);
-            setHotelForm({ name: '', address: '', city: '', description: '' });
-            fetchHotels();
-        } catch (error) {
-            setError(error.response?.data?.message || 'Failed to create hotel');
-        }
+    const formatDate = (dateString) => {
+        return new Date(dateString).toLocaleDateString('en-US', {
+            year: 'numeric',
+            month: 'short',
+            day: 'numeric'
+        });
     };
 
-    const handleCreateRoom = async (e) => {
-        e.preventDefault();
-        setError('');
-        setSuccess('');
-
-        try {
-            await api.post('/rooms', roomForm);
-            setSuccess('Room created successfully');
-            setShowRoomForm(false);
-            setRoomForm({ hotelId: '', roomNumber: '', type: 'Single', price: '' });
-            if (roomForm.hotelId) {
-                fetchRoomsByHotel(roomForm.hotelId);
-            }
-        } catch (error) {
-            setError(error.response?.data?.message || 'Failed to create room');
-        }
-    };
-
-    const handleDeleteHotel = async (hotelId) => {
-        if (!window.confirm('Are you sure? This will delete all rooms in this hotel.')) {
-            return;
-        }
-
-        try {
-            await api.delete(`/hotels/${hotelId}`);
-            setSuccess('Hotel deleted successfully');
-            fetchHotels();
-        } catch (error) {
-            setError('Failed to delete hotel');
-        }
-    };
-
-    const handleToggleAvailability = async (roomId) => {
-        try {
-            await api.patch(`/rooms/${roomId}/availability`);
-            setSuccess('Room availability updated');
-            if (rooms.length > 0) {
-                fetchRoomsByHotel(rooms[0].hotelId._id);
-            }
-        } catch (error) {
-            setError('Failed to update room availability');
-        }
-    };
-
-    if (loading) return <div className="loading">Loading...</div>;
+    if (loading) return <div className="loading">Loading Dashboard...</div>;
 
     return (
         <div className="container">
             <div className="page-header">
                 <h2>Admin Dashboard</h2>
-                <div>
-                    <button onClick={() => setShowHotelForm(true)} className="btn btn-primary">
-                        Add Hotel
-                    </button>
-                    <button onClick={() => setShowRoomForm(true)} className="btn btn-success" style={{ marginLeft: '10px' }}>
-                        Add Room
-                    </button>
-                </div>
             </div>
 
             {error && <div className="error-message">{error}</div>}
             {success && <div className="success-message">{success}</div>}
 
-            {/* Hotel Form Modal */}
-            {showHotelForm && (
-                <div className="modal-overlay">
-                    <div className="modal">
-                        <h3>Add New Hotel</h3>
-                        <form onSubmit={handleCreateHotel}>
-                            <div className="form-group">
-                                <label>Hotel Name</label>
-                                <input
-                                    type="text"
-                                    value={hotelForm.name}
-                                    onChange={(e) => setHotelForm({ ...hotelForm, name: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label>Address</label>
-                                <input
-                                    type="text"
-                                    value={hotelForm.address}
-                                    onChange={(e) => setHotelForm({ ...hotelForm, address: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label>City</label>
-                                <input
-                                    type="text"
-                                    value={hotelForm.city}
-                                    onChange={(e) => setHotelForm({ ...hotelForm, city: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label>Description</label>
-                                <textarea
-                                    value={hotelForm.description}
-                                    onChange={(e) => setHotelForm({ ...hotelForm, description: e.target.value })}
-                                />
-                            </div>
-                            <div className="modal-actions">
-                                <button type="button" onClick={() => setShowHotelForm(false)} className="btn btn-secondary">
-                                    Cancel
-                                </button>
-                                <button type="submit" className="btn btn-primary">
-                                    Create Hotel
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+            {/* Stats Section */}
+            <div className="card-grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', marginBottom: '40px' }}>
+                <div className="card" style={{ textAlign: 'center', borderColor: 'var(--primary)' }}>
+                    <p style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-light)', textTransform: 'uppercase' }}>Total Earnings</p>
+                    <h1 style={{ color: 'var(--primary)', fontSize: '32px' }}>₹{stats.totalEarnings}</h1>
                 </div>
-            )}
-
-            {/* Room Form Modal */}
-            {showRoomForm && (
-                <div className="modal-overlay">
-                    <div className="modal">
-                        <h3>Add New Room</h3>
-                        <form onSubmit={handleCreateRoom}>
-                            <div className="form-group">
-                                <label>Select Hotel</label>
-                                <select
-                                    value={roomForm.hotelId}
-                                    onChange={(e) => setRoomForm({ ...roomForm, hotelId: e.target.value })}
-                                    required
-                                >
-                                    <option value="">Choose a hotel</option>
-                                    {hotels.map(hotel => (
-                                        <option key={hotel._id} value={hotel._id}>{hotel.name}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <div className="form-group">
-                                <label>Room Number</label>
-                                <input
-                                    type="text"
-                                    value={roomForm.roomNumber}
-                                    onChange={(e) => setRoomForm({ ...roomForm, roomNumber: e.target.value })}
-                                    required
-                                />
-                            </div>
-                            <div className="form-group">
-                                <label>Room Type</label>
-                                <select
-                                    value={roomForm.type}
-                                    onChange={(e) => setRoomForm({ ...roomForm, type: e.target.value })}
-                                >
-                                    <option value="Single">Single</option>
-                                    <option value="Double">Double</option>
-                                    <option value="Suite">Suite</option>
-                                    <option value="Deluxe">Deluxe</option>
-                                </select>
-                            </div>
-                            <div className="form-group">
-                                <label>Price per Night</label>
-                                <input
-                                    type="number"
-                                    value={roomForm.price}
-                                    onChange={(e) => setRoomForm({ ...roomForm, price: e.target.value })}
-                                    required
-                                    min="0"
-                                />
-                            </div>
-                            <div className="modal-actions">
-                                <button type="button" onClick={() => setShowRoomForm(false)} className="btn btn-secondary">
-                                    Cancel
-                                </button>
-                                <button type="submit" className="btn btn-success">
-                                    Create Room
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+                <div className="card" style={{ textAlign: 'center', borderColor: 'var(--secondary)' }}>
+                    <p style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-light)', textTransform: 'uppercase' }}>Total Bookings</p>
+                    <h1 style={{ color: 'var(--secondary)', fontSize: '32px' }}>{stats.totalBookings}</h1>
                 </div>
-            )}
-
-            {/* Hotels List */}
-            <div className="card-grid">
-                {hotels.map(hotel => (
-                    <div key={hotel._id} className="card">
-                        <h3>{hotel.name}</h3>
-                        <p><strong>City:</strong> {hotel.city}</p>
-                        <p><strong>Address:</strong> {hotel.address}</p>
-                        {hotel.description && <p>{hotel.description}</p>}
-                        <div className="card-actions">
-                            <button
-                                onClick={() => fetchRoomsByHotel(hotel._id)}
-                                className="btn btn-primary btn-small"
-                            >
-                                View Rooms
-                            </button>
-                            <button
-                                onClick={() => handleDeleteHotel(hotel._id)}
-                                className="btn btn-danger btn-small"
-                            >
-                                Delete
-                            </button>
-                        </div>
-                    </div>
-                ))}
+                <div className="card" style={{ textAlign: 'center', borderColor: 'var(--success)' }}>
+                    <p style={{ fontSize: '14px', fontWeight: '700', color: 'var(--text-light)', textTransform: 'uppercase' }}>Total Users</p>
+                    <h1 style={{ color: 'var(--success)', fontSize: '32px' }}>{users.length}</h1>
+                </div>
             </div>
 
-            {hotels.length === 0 && (
-                <div className="empty-state">
-                    <h3>No hotels yet</h3>
-                    <p>Click "Add Hotel" to create your first hotel</p>
-                </div>
-            )}
-
-            {/* Rooms List */}
-            {rooms.length > 0 && (
-                <div style={{ marginTop: '40px' }}>
-                    <h2>Rooms</h2>
-                    <div className="table-container">
+            <div style={{ display: 'grid', gridTemplateColumns: selectedUser ? '1fr 1fr' : '1fr', gap: '30px' }}>
+                {/* Users List */}
+                <div>
+                    <h3>Registered Users</h3>
+                    <div className="table-container" style={{ marginTop: '15px' }}>
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Room Number</th>
-                                    <th>Type</th>
-                                    <th>Price</th>
-                                    <th>Status</th>
-                                    <th>Actions</th>
+                                    <th>Name</th>
+                                    <th>Email</th>
+                                    <th>Role</th>
+                                    <th>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {rooms.map(room => (
-                                    <tr key={room._id}>
-                                        <td>{room.roomNumber}</td>
-                                        <td>{room.type}</td>
-                                        <td>₹{room.price}/night</td>
-                                        <td>
-                                            <span className={`status-badge ${room.isAvailable ? 'status-available' : 'status-unavailable'}`}>
-                                                {room.isAvailable ? 'Available' : 'Unavailable'}
-                                            </span>
-                                        </td>
+                                {currentUsers.map(u => (
+                                    <tr key={u._id} style={{ backgroundColor: selectedUser?._id === u._id ? '#f0f7ff' : 'transparent' }}>
+                                        <td><strong>{u.name}</strong></td>
+                                        <td>{u.email}</td>
+                                        <td><span className="status-badge status-available" style={{ fontSize: '10px' }}>{u.role}</span></td>
                                         <td>
                                             <button
-                                                onClick={() => handleToggleAvailability(room._id)}
+                                                onClick={() => fetchUserBookings(u)}
                                                 className="btn btn-secondary btn-small"
+                                                style={{ borderRadius: '4px' }}
                                             >
-                                                Toggle Status
+                                                View Bookings
                                             </button>
                                         </td>
                                     </tr>
@@ -318,8 +144,69 @@ const AdminDashboard = () => {
                             </tbody>
                         </table>
                     </div>
+
+                    {/* Pagination Controls */}
+                    {users.length > usersPerPage && (
+                        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '10px', marginTop: '20px' }}>
+                            <button
+                                className="btn btn-secondary btn-small"
+                                onClick={() => paginate(currentPage - 1)}
+                                disabled={currentPage === 1}
+                                style={{ padding: '5px 10px', borderRadius: '4px' }}
+                            >
+                                Previous
+                            </button>
+
+                            <span style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-light)' }}>
+                                Page {currentPage} of {totalPages}
+                            </span>
+
+                            <button
+                                className="btn btn-secondary btn-small"
+                                onClick={() => paginate(currentPage + 1)}
+                                disabled={currentPage === totalPages}
+                                style={{ padding: '5px 10px', borderRadius: '4px' }}
+                            >
+                                Next
+                            </button>
+                        </div>
+                    )}
                 </div>
-            )}
+
+                {/* Specific User Bookings */}
+                {selectedUser && (
+                    <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <h3>Bookings for {selectedUser.name}</h3>
+                            <button className="btn btn-small" onClick={() => setSelectedUser(null)}>Close</button>
+                        </div>
+                        <div style={{ marginTop: '15px' }}>
+                            {userBookings.length > 0 ? (
+                                <div className="card-grid" style={{ gridTemplateColumns: '1fr' }}>
+                                    {userBookings.map(b => (
+                                        <div key={b._id} className="card" style={{ padding: '15px' }}>
+                                            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                                                <strong>{b.hotelId?.name}</strong>
+                                                <span className={`status-badge status-${b.status}`}>{b.status}</span>
+                                            </div>
+                                            <p style={{ fontSize: '12px', marginTop: '5px' }}>
+                                                {formatDate(b.checkInDate)} - {formatDate(b.checkOutDate)} ({b.numberOfDays} days)
+                                            </p>
+                                            <p style={{ fontSize: '13px', fontWeight: '700', color: 'var(--primary)', marginTop: '5px' }}>
+                                                Total Paid: ₹{b.totalPrice}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            ) : (
+                                <div className="empty-state">
+                                    <p>No bookings found for this user.</p>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
         </div>
     );
 };

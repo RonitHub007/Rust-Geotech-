@@ -11,6 +11,20 @@ const MyBookings = () => {
         fetchMyBookings();
     }, []);
 
+    useEffect(() => {
+        if (success) {
+            const timer = setTimeout(() => setSuccess(''), 3000);
+            return () => clearTimeout(timer);
+        }
+    }, [success]);
+
+    useEffect(() => {
+        if (error) {
+            const timer = setTimeout(() => setError(''), 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [error]);
+
     const fetchMyBookings = async () => {
         try {
             const response = await api.get('/bookings/my-bookings');
@@ -28,8 +42,8 @@ const MyBookings = () => {
         }
 
         try {
-            await api.patch(`/bookings/${bookingId}/cancel`);
-            setSuccess('Booking cancelled successfully');
+            const response = await api.patch(`/bookings/${bookingId}/cancel`);
+            setSuccess(response.data.message || 'Booking cancelled successfully');
             fetchMyBookings();
         } catch (error) {
             setError(error.response?.data?.message || 'Failed to cancel booking');
@@ -86,7 +100,7 @@ const MyBookings = () => {
                                 </span>
                             </p>
 
-                            {booking.status === 'confirmed' && (
+                            {booking.status === 'confirmed' && (new Date(booking.checkInDate) - new Date()) / (1000 * 60 * 60) >= 24 && (
                                 <div className="card-actions">
                                     <button
                                         onClick={() => handleCancelBooking(booking._id)}
@@ -95,6 +109,11 @@ const MyBookings = () => {
                                         Cancel Booking
                                     </button>
                                 </div>
+                            )}
+                            {booking.status === 'confirmed' && (new Date(booking.checkInDate) - new Date()) / (1000 * 60 * 60) < 24 && (
+                                <p style={{ fontSize: '12px', color: '#e67e22', marginTop: '10px' }}>
+                                    Cancellation only available 24h before check-in.
+                                </p>
                             )}
                         </div>
                     ))}

@@ -21,6 +21,20 @@ const UserDashboard = () => {
         fetchHotels();
     }, []);
 
+    useEffect(() => {
+        if (success) {
+            const timer = setTimeout(() => setSuccess(''), 3000);
+            return () => clearTimeout(timer);
+        }
+    }, [success]);
+
+    useEffect(() => {
+        if (error) {
+            const timer = setTimeout(() => setError(''), 5000);
+            return () => clearTimeout(timer);
+        }
+    }, [error]);
+
     const fetchHotels = async () => {
         try {
             const response = await api.get('/hotels');
@@ -32,37 +46,29 @@ const UserDashboard = () => {
         }
     };
 
-    const fetchRoomsByHotel = async (hotelId) => {
-        try {
-            const response = await api.get(`/rooms/hotel/${hotelId}`);
-            setRooms(response.data.rooms);
-            setSelectedHotel(hotelId);
-        } catch (error) {
-            setError('Failed to fetch rooms');
-        }
-    };
-
     const handleBookRoom = async (hotelId) => {
         setBookingForm({
             ...bookingForm,
             hotelId,
             roomIds: []
         });
-        await fetchRoomsByHotel(hotelId);
-        setShowBookingForm(true);
-    };
 
-    const handleRoomSelection = (roomId) => {
-        const currentRooms = [...bookingForm.roomIds];
-        const index = currentRooms.indexOf(roomId);
+        try {
+            const response = await api.get(`/rooms/hotel/${hotelId}`);
+            const hotelRooms = response.data.rooms;
+            const availableRooms = hotelRooms.filter(room => room.isAvailable);
 
-        if (index > -1) {
-            currentRooms.splice(index, 1);
-        } else {
-            currentRooms.push(roomId);
+            if (availableRooms.length === 0) {
+                alert('The hotel is currently not for booking, try again later.');
+                return;
+            }
+
+            setRooms(hotelRooms);
+            setSelectedHotel(hotelId);
+            setShowBookingForm(true);
+        } catch (error) {
+            setError('Failed to check room availability');
         }
-
-        setBookingForm({ ...bookingForm, roomIds: currentRooms });
     };
 
     const handleCreateBooking = async (e) => {
@@ -76,11 +82,10 @@ const UserDashboard = () => {
         }
 
         try {
-            await api.post('/bookings', bookingForm);
-            setSuccess('Booking created successfully!');
+            const response = await api.post('/bookings', bookingForm);
+            setSuccess(response.data.message || 'Booking confirmed successfully!');
             setShowBookingForm(false);
             setBookingForm({ hotelId: '', roomIds: [], checkInDate: '', checkOutDate: '' });
-            fetchRoomsByHotel(selectedHotel);
         } catch (error) {
             setError(error.response?.data?.message || 'Failed to create booking');
         }
@@ -129,24 +134,34 @@ const UserDashboard = () => {
                                 />
                             </div>
                             <div className="form-group">
-                                <label>Select Rooms (you can select multiple)</label>
-                                <div style={{ maxHeight: '200px', overflowY: 'auto', border: '1px solid #ddd', borderRadius: '4px', padding: '10px' }}>
+                                <label>Select Rooms (Hold Ctrl/Cmd to select multiple)</label>
+                                <select
+                                    multiple
+                                    className="form-control"
+                                    style={{
+                                        width: '100%',
+                                        height: '140px',
+                                        padding: '10px',
+                                        borderRadius: '10px',
+                                        border: '1px solid #e2e8f0',
+                                        marginTop: '5px'
+                                    }}
+                                    value={bookingForm.roomIds}
+                                    onChange={(e) => {
+                                        const values = Array.from(e.target.selectedOptions, option => option.value);
+                                        setBookingForm({ ...bookingForm, roomIds: values });
+                                    }}
+                                    required
+                                >
                                     {rooms.filter(room => room.isAvailable).map(room => (
-                                        <div key={room._id} style={{ marginBottom: '10px' }}>
-                                            <label style={{ display: 'flex', alignItems: 'center', cursor: 'pointer' }}>
-                                                <input
-                                                    type="checkbox"
-                                                    checked={bookingForm.roomIds.includes(room._id)}
-                                                    onChange={() => handleRoomSelection(room._id)}
-                                                    style={{ marginRight: '10px' }}
-                                                />
-                                                <span>
-                                                    Room {room.roomNumber} - {room.type} - ₹{room.price}/night
-                                                </span>
-                                            </label>
-                                        </div>
+                                        <option key={room._id} value={room._id}>
+                                            Room {room.roomNumber} - {room.type} (₹{room.price}/night)
+                                        </option>
                                     ))}
-                                </div>
+                                </select>
+                                <small style={{ color: '#64748b', marginTop: '5px', display: 'block' }}>
+                                    Hold Ctrl (Windows) or Command (Mac) to select multiple rooms.
+                                </small>
                             </div>
                             <div className="modal-actions">
                                 <button type="button" onClick={() => setShowBookingForm(false)} className="btn btn-secondary">
@@ -171,14 +186,9 @@ const UserDashboard = () => {
                         {hotel.description && <p style={{ marginTop: '10px', color: '#666' }}>{hotel.description}</p>}
                         <div className="card-actions">
                             <button
-                                onClick={() => fetchRoomsByHotel(hotel._id)}
-                                className="btn btn-primary btn-small"
-                            >
-                                View Rooms
-                            </button>
-                            <button
                                 onClick={() => handleBookRoom(hotel._id)}
-                                className="btn btn-success btn-small"
+                                className="btn btn-success"
+                                style={{ width: '100%' }}
                             >
                                 Book Now
                             </button>
@@ -191,27 +201,6 @@ const UserDashboard = () => {
                 <div className="empty-state">
                     <h3>No hotels available</h3>
                     <p>Please check back later</p>
-                </div>
-            )}
-
-            {/* Rooms List */}
-            {rooms.length > 0 && (
-                <div style={{ marginTop: '40px' }}>
-                    <h2>Available Rooms</h2>
-                    <div className="card-grid">
-                        {rooms.map(room => (
-                            <div key={room._id} className="card">
-                                <h3>Room {room.roomNumber}</h3>
-                                <p><strong>Type:</strong> {room.type}</p>
-                                <p><strong>Price:</strong> ₹{room.price} per night</p>
-                                <p>
-                                    <span className={`status-badge ${room.isAvailable ? 'status-available' : 'status-unavailable'}`}>
-                                        {room.isAvailable ? 'Available' : 'Not Available'}
-                                    </span>
-                                </p>
-                            </div>
-                        ))}
-                    </div>
                 </div>
             )}
         </div>

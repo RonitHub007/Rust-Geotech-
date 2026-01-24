@@ -13,7 +13,7 @@ const Navbar = () => {
     return (
         <nav className="navbar">
             <div className="navbar-content">
-                <h1>🏨 Hotel Management</h1>
+                <h1>🏨 Bhairab Ganguly Hotel Management</h1>
 
                 {user && (
                     <div className="navbar-links">
@@ -31,12 +31,29 @@ const Navbar = () => {
                         )}
 
                         <div className="navbar-user">
-                            <div className="user-info">
-                                <div>{user.name}</div>
-                                <span className={`role-badge ${user.role}`}>{user.role}</span>
+                            <div className="user-avatar" title={`${user.name} (${user.role})`}>
+                                {user.name ? user.name.charAt(0).toUpperCase() : 'U'}
                             </div>
-                            <button onClick={handleLogout} className="btn btn-secondary btn-small">
-                                Logout
+                            <button
+                                onClick={handleLogout}
+                                className="btn-logout-icon"
+                                title="Logout"
+                            >
+                                <svg
+                                    xmlns="http://www.w3.org/2000/svg"
+                                    width="20"
+                                    height="20"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                                    <polyline points="16 17 21 12 16 7"></polyline>
+                                    <line x1="21" y1="12" x2="9" y2="12"></line>
+                                </svg>
                             </button>
                         </div>
                     </div>

@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import AdminDashboard from './pages/AdminDashboard';
+import AdminHotels from './pages/AdminHotels';
 import UserDashboard from './pages/UserDashboard';
 import MyBookings from './pages/MyBookings';
 import AllBookings from './pages/AllBookings';
@@ -74,7 +75,7 @@ function AppContent() {
         } />
         <Route path="/admin/hotels" element={
           <ProtectedRoute adminOnly={true}>
-            <AdminDashboard />
+            <AdminHotels />
           </ProtectedRoute>
         } />
         <Route path="/admin/bookings" element={

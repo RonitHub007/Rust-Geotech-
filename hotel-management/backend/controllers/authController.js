@@ -33,6 +33,7 @@ exports.register = async (req, res) => {
 
         res.status(201).json({
             success: true,
+            message: 'Registration successful!',
             token,
             user: {
                 id: user._id,
@@ -69,6 +70,7 @@ exports.login = async (req, res) => {
 
         res.json({
             success: true,
+            message: 'Login successful!',
             token,
             user: {
                 id: user._id,
@@ -107,4 +109,19 @@ exports.logout = async (req, res) => {
         success: true,
         message: 'Logged out successfully'
     });
+};
+
+// @desc    Get all users
+// @route   GET /api/auth/users
+// @access  Private/Admin
+exports.getAllUsers = async (req, res) => {
+    try {
+        const users = await User.find().select('-password').sort({ createdAt: -1 });
+        res.json({
+            success: true,
+            users
+        });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
 };

@@ -23,10 +23,18 @@ api.interceptors.request.use(
     }
 );
 
-// Handle token expiration
+// Handle token expiration and print messages
 api.interceptors.response.use(
-    (response) => response,
+    (response) => {
+        if (response.data && response.data.message) {
+            console.log(`API SUCCESS [${response.config.url}]:`, response.data.message);
+        }
+        return response;
+    },
     (error) => {
+        if (error.response?.data?.message) {
+            console.error(`API ERROR [${error.config.url}]:`, error.response.data.message);
+        }
         if (error.response?.status === 401) {
             localStorage.removeItem('token');
             localStorage.removeItem('user');
